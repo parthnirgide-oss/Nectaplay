@@ -1,0 +1,13 @@
+{
+  "name": "nectaplay",
+  "version": "1.0.0",
+  "description": "NectaPlay — Full-stack multiplayer UNO-style tabletop card game on Vercel + Firebase RTDB",
+  "private": true,
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0"
+  }
+}

@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NectaPlay — Multiplayer UNO Hub</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<style>
+  :root {
+    --bg-1: #125036;
+    --bg-2: #082b1d;
+    --bg-3: #04150e;
+    --panel: rgba(6, 24, 17, 0.88);
+    --panel-2: rgba(11, 38, 27, 0.92);
+    --border: rgba(253, 224, 71, 0.28);
+    --border-soft: rgba(255, 255, 255, 0.14);
+    --gold: #fde047;
+    --gold-2: #d97706;
+    --ink: #f8fafc;
+    --muted: #b6c9c0;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --green: #22c55e;
+    --yellow: #facc15;
+    --danger: #f87171;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--ink);
+    background-color: var(--bg-2);
+    background-image:
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.018) 0px, rgba(255,255,255,0.018) 1px, transparent 1px, transparent 8px),
+      repeating-linear-gradient(-45deg, rgba(0,0,0,0.025) 0px, rgba(0,0,0,0.025) 1px, transparent 1px, transparent 8px),
+      radial-gradient(ellipse at 50% 20%, var(--bg-1) 0%, var(--bg-2) 58%, var(--bg-3) 100%);
+    display: flex;
+    flex-direction: column;
+  }
+
+  a { color: var(--gold); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .hidden { display: none !important; }
+
+  /* Header */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 20px;
+    background: rgba(5, 19, 13, 0.88);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 900;
+    font-size: 1.25rem;
+    letter-spacing: 0.4px;
+    color: var(--gold);
+  }
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 48%, #991b1b 100%);
+    border: 2px solid var(--gold);
+    display: grid;
+    place-items: center;
+    font-size: 0.85rem;
+    font-weight: 900;
+    color: var(--gold);
+    transform: rotate(-8deg);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .user-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px 4px 4px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid var(--border-soft);
+  }
+  .user-chip img, .avatar-fallback {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1.5px solid var(--gold);
+    flex-shrink: 0;
+  }
+  .avatar-fallback {
+    display: grid;
+    place-items: center;
+    background: #1d4ed8;
+    font-weight: 800;
+    font-size: 0.85rem;
+  }
+
+  /* Buttons */
+  .btn {
+    border: 1px solid var(--border-soft);
+    background: rgba(255,255,255,0.09);
+    color: var(--ink);
+    padding: 9px 15px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { background: rgba(255,255,255,0.17); border-color: rgba(255,255,255,0.3); }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary {
+    background: linear-gradient(180deg, #fde047 0%, #eab308 55%, #d97706 100%);
+    color: #0f172a;
+    border: none;
+    box-shadow: 0 6px 18px rgba(217, 119, 6, 0.28);
+  }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.06); }
+  .btn-danger {
+    background: rgba(220, 38, 38, 0.2);
+    border-color: rgba(248, 113, 113, 0.45);
+    color: #fecaca;
+  }
+  .btn-danger:hover:not(:disabled) { background: rgba(220, 38, 38, 0.35); }
+  .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 8px; }
+  .btn-pill { border-radius: 999px; }
+
+  /* Layout */
+  main {
+    flex: 1;
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 20px 16px 32px;
+  }
+
+  .card-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.38);
+  }
+
+  /* Login Gate */
+  .login-wrap {
+    max-width: 520px;
+    margin: 56px auto 0;
+    text-align: center;
+    padding: 36px 28px;
+  }
+  .login-wrap h1 {
+    margin: 12px 0 10px;
+    font-size: 2.2rem;
+    color: var(--gold);
+    letter-spacing: 0.3px;
+  }
+  .login-wrap p {
+    margin: 0 0 24px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+  .mini-cards-deco {
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    margin-bottom: 10px;
+  }
+  .deco-card {
+    width: 48px;
+    height: 68px;
+    border-radius: 8px;
+    border: 3px solid #fff;
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    font-size: 1.2rem;
+    color: #fff;
+    box-shadow: 0 8px 18px rgba(0,0,0,0.4);
+  }
+  .deco-card:nth-child(1) { background: linear-gradient(145deg,#ef4444,#991b1b); transform: rotate(-14deg) translateX(10px); }
+  .deco-card:nth-child(2) { background: linear-gradient(145deg,#3b82f6,#1e3a8a); transform: rotate(-5deg) translateY(-6px); }
+  .deco-card:nth-child(3) { background: linear-gradient(145deg,#22c55e,#14532d); transform: rotate(5deg) translateY(-6px); }
+  .deco-card:nth-child(4) { background: linear-gradient(145deg,#facc15,#a16207); transform: rotate(14deg) translateX(-10px); color: #0f172a; }
+
+  .feature-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 22px;
+  }
+  .pill {
+    font-size: 0.75rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid var(--border-soft);
+    color: var(--muted);
+  }
+
+  /* Hub Grid */
+  .hub-grid {
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .hub-grid { grid-template-columns: 1fr; }
+  }
+
+  h2 {
+    margin: 0 0 12px;
+    font-size: 1.08rem;
+    color: var(--gold);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .field-label {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+
+  input[type="text"], select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border-soft);
+    background: rgba(0,0,0,0.28);
+    color: var(--ink);
+    font-size: 0.94rem;
+    outline: none;
+  }
+  input[type="text"]:focus, select:focus {
+    border-color: var(--gold);
+  }
+  select option { background: #0a2a1d; color: #f8fafc; }
+
+  .input-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .code-input {
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-weight: 800;
+    text-align: center;
+  }
+
+  .stack { display: flex; flex-direction: column; gap: 14px; }
+  .sep { height: 1px; background: var(--border-soft); margin: 4px 0; }
+
+  /* Reconnect Banner */
+  .banner {
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: rgba(250, 204, 21, 0.14);
+    border: 1px solid rgba(250, 204, 21, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  /* Public Lobbies List */
+  .lobbies-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 160px;
+  }
+  .lobby-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--panel-2);
+    border: 1px solid var(--border-soft);
+    flex-wrap: wrap;
+  }
+  .lobby-item:hover { border-color: var(--border); }
+  .lobby-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .lobby-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 0.96rem;
+  }
+  .lobby-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid var(--border-soft);
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+  .badge.gold { background: rgba(253, 224, 71, 0.16); color: var(--gold); border-color: rgba(253, 224, 71, 0.45); }
+  .badge.red { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+  .badge.blue { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border-color: rgba(59, 130, 246, 0.45); }
+  .badge.green { background: rgba(34, 197, 94, 0.18); color: #86efac; border-color: rgba(34, 197, 94, 0.45); }
+
+  .theme-dot {
+    width: 10px; height: 10px; border-radius: 50%; display: inline-block;
+  }
+  .dot-emerald { background: #188c5b; }
+  .dot-royal { background: #2563c2; }
+  .dot-velvet { background: #992a3d; }
+
+  .empty-state {
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  /* Waiting Room */
+  .room-grid {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .room-grid { grid-template-columns: 1fr; }
+  }
+
+  .room-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .code-display {
+    font-size: 1.7rem;
+    font-weight: 900;
+    letter-spacing: 3px;
+    color: var(--gold);
+  }
+
+  .players-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .seat-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--panel-2);
+    border: 1px solid var(--border-soft);
+    position: relative;
+  }
+  .seat-card.host { border-color: rgba(253, 224, 71, 0.55); }
+  .seat-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--gold);
+    display: grid;
+    place-items: center;
+    font-size: 1.3rem;
+    background: #1e3a8a;
+    flex-shrink: 0;
+  }
+  .seat-info { flex: 1; min-width: 0; }
+  .seat-name {
+    font-weight: 800;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .seat-sub {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-top: 3px;
+  }
+  .seat-actions {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+
+  .share-box {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    border-radius: 12px;
+    background: rgba(0,0,0,0.25);
+    border: 1px solid var(--border-soft);
+    flex-wrap: wrap;
+  }
+  #qr-canvas {
+    background: #fff;
+    padding: 6px;
+    border-radius: 10px;
+    width: 120px !important;
+    height: 120px !important;
+  }
+
+  /* Settings Controls */
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    font-size: 0.86rem;
+  }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-row select { width: auto; min-width: 145px; padding: 6px 10px; font-size: 0.84rem; }
+
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+    background: rgba(255,255,255,0.18);
+    border-radius: 999px;
+    transition: 0.18s;
+  }
+  .slider::before {
+    content: "";
+    position: absolute;
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    top: 3px;
+    background: #fff;
+    border-radius: 50%;
+    transition: 0.18s;
+  }
+  .switch input:checked + .slider { background: #eab308; }
+  .switch input:checked + .slider::before { transform: translateX(20px); background: #0f172a; }
+  .switch input:disabled + .slider { opacity: 0.45; cursor: not-allowed; }
+
+  .team-t1 { background: rgba(239, 68, 68, 0.24); color: #fecaca; border-color: #ef4444; }
+  .team-t2 { background: rgba(59, 130, 246, 0.24); color: #bfdbfe; border-color: #3b82f6; }
+  .team-t3 { background: rgba(34, 197, 94, 0.24); color: #bbf7d0; border-color: #22c55e; }
+  .team-t4 { background: rgba(250, 204, 21, 0.24); color: #fef08a; border-color: #facc15; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 200;
+    background: #0f172a;
+    color: #fff;
+    border: 1px solid var(--gold);
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+    max-width: 92vw;
+    text-align: center;
+  }
+  .toast.error { border-color: var(--danger); color: #fecaca; }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 150;
+    background: rgba(0,0,0,0.68);
+    display: grid;
+    place-items: center;
+    padding: 16px;
+  }
+  .modal {
+    width: min(680px, 100%);
+    max-height: 86vh;
+    overflow-y: auto;
+    background: #072217;
+    border: 1.5px solid var(--border);
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .modal-head h3 { margin: 0; color: var(--gold); font-size: 1.2rem; }
+  .rules-grid { display: flex; flex-direction: column; gap: 12px; font-size: 0.9rem; line-height: 1.5; color: #e2e8f0; }
+  .rule-box {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .rule-box h4 { margin: 0 0 6px; color: var(--gold); font-size: 0.95rem; }
+  .rule-box ul { margin: 4px 0 0 18px; padding: 0; }
+
+  /* QR Scanner */
+  .scanner-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 360px;
+    margin: 0 auto;
+    aspect-ratio: 1 / 1;
+    background: #000;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 2px solid var(--gold);
+  }
+  .scanner-wrap video { width: 100%; height: 100%; object-fit: cover; }
+  .scanner-reticle {
+    position: absolute;
+    inset: 16%;
+    border: 2px dashed rgba(253, 224, 71, 0.85);
+    border-radius: 14px;
+    pointer-events: none;
+  }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 14px 16px 18px;
+    font-size: 0.78rem;
+    color: rgba(255,255,255,0.58);
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-mark">NP</div>
+    <span>NectaPlay</span>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-sm btn-pill" onclick="openRules()">? Rules</button>
+    <div id="user-header" class="user-chip hidden">
+      <img id="hdr-photo" class="hidden" alt="avatar" />
+      <div id="hdr-fallback" class="avatar-fallback">P</div>
+      <span id="hdr-name" style="font-size:0.84rem;font-weight:700;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Player</span>
+      <button class="btn btn-sm btn-pill" onclick="doSignOut()">Sign Out</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Loading / Config Screen -->
+  <div id="loading-view" class="card-panel login-wrap">
+    <p style="margin:0;color:var(--gold);font-weight:800;">Connecting to NectaPlay...</p>
+  </div>
+
+  <!-- Google Login Gate -->
+  <div id="auth-view" class="card-panel login-wrap hidden">
+    <div class="mini-cards-deco">
+      <div class="deco-card">7</div>
+      <div class="deco-card">⊘</div>
+      <div class="deco-card">⇄</div>
+      <div class="deco-card">+2</div>
+    </div>
+    <h1>NectaPlay</h1>
+    <p>Fast, fair, 2–8 player online UNO-style tabletop with Normal &amp; No Mercy modes, teams, bots, QR invites, and 3D stereo-sound card action.</p>
+    <button class="btn btn-primary btn-pill" style="padding:13px 28px;font-size:1rem;" onclick="doGoogleSignIn()">
+      Sign in with Google
+    </button>
+    <p id="auth-error" style="color:#fca5a5;font-size:0.82rem;margin:14px 0 0;"></p>
+    <div class="feature-pills">
+      <span class="pill">2–8 Players</span>
+      <span class="pill">Up to 3 Bots</span>
+      <span class="pill">Normal &amp; No Mercy</span>
+      <span class="pill">Teams &amp; Spectators</span>
+      <span class="pill">QR Join &amp; Scan</span>
+    </div>
+  </div>
+
+  <!-- Hub View -->
+  <div id="hub-view" class="hidden">
+    <div id="reconnect-banner" class="banner hidden">
+      <div>
+        <strong>Active lobby detected:</strong> <span id="reconnect-code" style="color:var(--gold);font-weight:900;letter-spacing:1.5px;"></span>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-primary btn-sm" onclick="reconnectActiveLobby()">Rejoin</button>
+        <button class="btn btn-sm" onclick="dismissReconnect()">Dismiss</button>
+      </div>
+    </div>
+
+    <div class="hub-grid">
+      <!-- Left Column: Profile + Join + Create -->
+      <div class="stack">
+        <div class="card-panel">
+          <h2>Your Profile</h2>
+          <label class="field-label" for="profile-name">Display Name (saved globally)</label>
+          <div class="input-row">
+            <input type="text" id="profile-name" maxlength="24" placeholder="Enter your name" />
+            <button class="btn btn-primary" onclick="saveDisplayName('profile-name')">Save</button>
+          </div>
+        </div>
+
+        <div class="card-panel stack">
+          <h2>Join Lobby</h2>
+          <div>
+            <label class="field-label" for="join-code">Lobby Code</label>
+            <div class="input-row">
+              <input type="text" id="join-code" class="code-input" maxlength="8" placeholder="ABC123" />
+              <button class="btn btn-primary" onclick="joinLobbyByInput()">Join</button>
+            </div>
+          </div>
+          <button class="btn" onclick="openQrScanner()">Scan QR Code with Camera</button>
+        </div>
+
+        <div class="card-panel stack">
+          <h2>Create New Lobby</h2>
+          <div>
+            <label class="field-label" for="create-mode">Game Mode</label>
+            <select id="create-mode">
+              <option value="normal">Normal (Classic)</option>
+              <option value="noMercy">No Mercy (High-Stakes)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="create-visibility">Visibility</label>
+            <select id="create-visibility">
+              <option value="public">Public (Listed in Hub)</option>
+              <option value="private">Private (Code / Link / QR Only)</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="createLobby()">Create Lobby</button>
+        </div>
+      </div>
+
+      <!-- Right Column: Public Lobbies -->
+      <div class="card-panel">
+        <h2>
+          <span>Public Lobbies</span>
+          <button class="btn btn-sm" onclick="loadPublicLobbies()">Refresh</button>
+        </h2>
+        <div id="lobbies-list" class="lobbies-list">
+          <div class="empty-state">Loading public lobbies...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Waiting Room View -->
+  <div id="room-view" class="hidden">
+    <div class="card-panel">
+      <div class="room-top">
+        <div>
+          <div style="font-size:0.74rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.6px;font-weight:700;">Waiting Room Code</div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span class="code-display" id="room-code">------</span>
+            <span class="badge gold" id="room-vis-badge">Public</span>
+            <span class="badge" id="room-count-badge">1 / 8</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button class="btn btn-sm" onclick="copyShareLink()">Copy Link</button>
+          <button class="btn btn-danger btn-sm" onclick="leaveCurrentLobby()">Leave Lobby</button>
+          <button class="btn btn-primary hidden" id="btn-start-game" onclick="startGame()">Start Game</button>
+        </div>
+      </div>
+
+      <div class="room-grid">
+        <!-- Left: Players + Share/QR + Display Name -->
+        <div class="stack">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <h2 style="margin:0;">Seated Players</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-sm hidden" id="btn-add-bot" onclick="addBot()">+ Add Bot (max 3)</button>
+            </div>
+          </div>
+
+          <div id="players-grid" class="players-grid"></div>
+
+          <div class="share-box">
+            <canvas id="qr-canvas"></canvas>
+            <div style="flex:1;min-width:200px;" class="stack">
+              <div style="font-weight:800;color:var(--gold);font-size:0.9rem;">Invite Friends</div>
+              <div id="share-url-text" style="font-size:0.78rem;color:var(--muted);word-break:break-all;"></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-sm btn-primary" onclick="copyShareLink()">Copy Invite Link</button>
+                <button class="btn btn-sm" onclick="downloadQr()">Download QR</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="padding-top:4px;">
+            <label class="field-label" for="room-display-name">Edit Your Display Name</label>
+            <div class="input-row">
+              <input type="text" id="room-display-name" maxlength="24" />
+              <button class="btn" onclick="saveDisplayName('room-display-name')">Save</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Host Settings -->
+        <div class="card-panel" style="background:var(--panel-2);padding:16px;">
+          <h2>
+            <span>Lobby Settings</span>
+            <span id="settings-lock-note" class="badge" style="font-size:0.68rem;">Host Only</span>
+          </h2>
+
+          <div class="setting-row">
+            <span>Visibility</span>
+            <select id="set-public" onchange="onSettingChange()">
+              <option value="true">Public</option>
+              <option value="false">Private</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <span>Game Mode</span>
+            <select id="set-mode" onchange="onModeChange()">
+              <option value="normal">Normal (Classic)</option>
+              <option value="noMercy">No Mercy</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <span>Table Theme</span>
+            <select id="set-theme" onchange="onSettingChange()">
+              <option value="emerald">Emerald Baize</option>
+              <option value="royal">Royal Blue</option>
+              <option value="velvet">Velvet Red</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <span>Teams</span>
+            <select id="set-teams" onchange="onSettingChange()">
+              <option value="0">Off</option>
+              <option value="2">2 Teams</option>
+              <option value="3">3 Teams</option>
+              <option value="4">4 Teams</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <span>Teammates See Cards</span>
+            <label class="switch"><input type="checkbox" id="set-team-see" onchange="onSettingChange()" /><span class="slider"></span></label>
+          </div>
+          <div class="setting-row">
+            <span>Shared Team Win</span>
+            <label class="switch"><input type="checkbox" id="set-team-win" onchange="onSettingChange()" /><span class="slider"></span></label>
+          </div>
+          <div class="setting-row">
+            <span>Stacking (+2 / +4)</span>
+            <label class="switch"><input type="checkbox" id="set-stacking" onchange="onSettingChange()" /><span class="slider"></span></label>
+          </div>
+          <div class="setting-row">
+            <span>7–0 Rule (Swap / Rotate)</span>
+            <label class="switch"><input type="checkbox" id="set-rule70" onchange="onSettingChange()" /><span class="slider"></span></label>
+          </div>
+          <div class="setting-row">
+            <span>Mercy Limit (25+ cards)</span>
+            <label class="switch"><input type="checkbox" id="set-mercy" onchange="onSettingChange()" /><span class="slider"></span></label>
+          </div>
+          <div class="setting-row">
+            <span>Jump-In (Exact Match)</span>
+            <label class="switch"><input type="checkbox" id="set-jumpin" onchange="onSettingChange()" /><span class="slider"></span></label>
+          </div>
+          <div class="setting-row">
+            <span>Turn Timer</span>
+            <select id="set-timer" onchange="onSettingChange()">
+              <option value="10">10s</option>
+              <option value="15">15s</option>
+              <option value="20">20s</option>
+              <option value="0">Off</option>
+            </select>
+          </div>
+
+          <p id="non-host-wait" style="margin:12px 0 0;font-size:0.8rem;color:var(--muted);text-align:center;" class="hidden">
+            Waiting for host to start the game. You'll redirect automatically!
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  Made by <a href="https://basicportfolio1parthnirgide.netlify.app/" target="_blank" rel="noopener noreferrer">Parthnirgide</a>, Antigravity &amp; Gemini
+</footer>
+
+<!-- Rules Modal -->
+<div id="rules-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeRules()">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>NectaPlay — Official Rules Guide</h3>
+      <button class="btn btn-sm" onclick="closeRules()">Close</button>
+    </div>
+    <div class="rules-grid">
+      <div class="rule-box">
+        <h4>Goal &amp; Modes</h4>
+        <ul>
+          <li><strong>Normal (Classic):</strong> Match the top card by color or symbol. First player to empty their hand wins!</li>
+          <li><strong>No Mercy:</strong> Uses a high-stakes deck packed with extra <code>+2</code>, <code>+4</code>, <code>⊘</code>, <code>⇄</code>, <code>0</code>, and <code>7</code> cards. Pairs best with Stacking, Mercy Limit, and 7–0 Rule ON.</li>
+        </ul>
+      </div>
+      <div class="rule-box">
+        <h4>Action &amp; Wild Cards</h4>
+        <ul>
+          <li><strong>⊘ Skip:</strong> Skips the next player's turn.</li>
+          <li><strong>⇄ Reverse:</strong> Flips play direction (in 2-player games, acts as a Skip).</li>
+          <li><strong>+2 Draw Two:</strong> Next player draws 2 cards (or stacks another <code>+2</code> if Stacking is ON).</li>
+          <li><strong>Wild:</strong> Play anytime and pick Red, Blue, Green, or Yellow.</li>
+          <li><strong>Wild +4:</strong> Pick any color and force the next player to draw 4 cards (or stack another <code>+4</code> if Stacking is ON).</li>
+        </ul>
+      </div>
+      <div class="rule-box">
+        <h4>House Rules (Host Toggles)</h4>
+        <ul>
+          <li><strong>Stacking:</strong> Play <code>+2</code> on <code>+2</code> or <code>+4</code> on <code>+4</code> to pass the growing penalty forward.</li>
+          <li><strong>7–0 Rule:</strong> Playing a <code>7</code> lets you swap your entire hand with a chosen player; playing a <code>0</code> rotates every active player's hand in the current turn direction.</li>
+          <li><strong>Mercy Limit (25+ Cards):</strong> Anyone reaching 25 or more cards is automatically eliminated and their cards shuffle back into the deck.</li>
+          <li><strong>Jump-In:</strong> If you hold the exact same color AND value as the top card (e.g., Red 7 on Red 7), play it immediately out of turn!</li>
+          <li><strong>Turn Timer:</strong> Auto-plays or draws a card when time runs out so no AFK player freezes the table.</li>
+        </ul>
+      </div>
+      <div class="rule-box">
+        <h4>Teams, Spectators &amp; UNO!</h4>
+        <ul>
+          <li><strong>Teams:</strong> Split players into 2, 3, or 4 teams. If <em>"Teammates see each other's cards"</em> is ON, teammate cards appear face-up.</li>
+          <li><strong>Spectators:</strong> Once you empty your hand (or get eliminated), you can watch everyone else's cards face-up!</li>
+          <li><strong>UNO! &amp; CATCH!:</strong> Hit <strong>UNO!</strong> as soon as you drop to 1 card. If you forget, anyone can hit <strong>CATCH!</strong> to make you draw 2 penalty cards.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QR Scanner Modal -->
+<div id="qr-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeQrScanner()">
+  <div class="modal" style="max-width:440px;text-align:center;">
+    <div class="modal-head">
+      <h3>Scan Lobby QR Code</h3>
+      <button class="btn btn-sm" onclick="closeQrScanner()">Close</button>
+    </div>
+    <div class="scanner-wrap">
+      <video id="qr-video" playsinline muted></video>
+      <div class="scanner-reticle"></div>
+    </div>
+    <canvas id="qr-scan-canvas" class="hidden"></canvas>
+    <p id="qr-status" style="color:var(--muted);font-size:0.84rem;margin:12px 0 0;">Point your camera at a NectaPlay lobby QR code.</p>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+  import {
+    getAuth,
+    GoogleAuthProvider,
+    signInWithPopup,
+    signOut,
+    onAuthStateChanged
+  } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+  import {
+    getDatabase,
+    ref,
+    onValue
+  } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
+
+  let fbAuth = null;
+  let fbDb = null;
+  let currentUser = null;
+  let currentAccount = null;
+  let currentLobby = null;
+  let lobbyUnsubs = [];
+  let heartbeatTimer = null;
+  let lobbiesPollTimer = null;
+  let qrStream = null;
+  let qrRaf = null;
+  let qrDetector = null;
+  let activeReconnectCode = null;
+  let initialQueryCode = '';
+
+  // Read ?code= query param (case-insensitive, trimmed, uppercased)
+  (function readQueryCode() {
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get('code') || '';
+    const cleaned = raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (cleaned) {
+      initialQueryCode = cleaned;
+      const input = document.getElementById('join-code');
+      if (input) input.value = cleaned;
+    }
+  })();
+
+  function showToast(msg, isError = false) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = `toast${isError ? ' error' : ''}`;
+    el.classList.remove('hidden');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.add('hidden'), 3200);
+  }
+
+  function showView(id) {
+    ['loading-view', 'auth-view', 'hub-view', 'room-view'].forEach((v) => {
+      document.getElementById(v).classList.toggle('hidden', v !== id);
+    });
+  }
+
+  async function apiFetch(path, opts = {}) {
+    if (!currentUser) throw new Error('Not signed in.');
+    const token = await currentUser.getIdToken();
+    const res = await fetch(path, {
+      ...opts,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        ...(opts.headers || {})
+      }
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+    return data;
+  }
+
+  async function bootstrap() {
+    try {
+      const cfgRes = await fetch('/api/config');
+      const cfgJson = await cfgRes.json();
+      if (!cfgRes.ok || !cfgJson.config) {
+        throw new Error(cfgJson.error || 'Missing server Firebase configuration.');
+      }
+      const app = initializeApp(cfgJson.config);
+      fbAuth = getAuth(app);
+      fbDb = getDatabase(app);
+
+      onAuthStateChanged(fbAuth, async (user) => {
+        currentUser = user;
+        if (!user) {
+          detachLobbyListeners();
+          stopTimers();
+          document.getElementById('user-header').classList.add('hidden');
+          showView('auth-view');
+          return;
+        }
+        try {
+          const { account } = await apiFetch('/api/account');
+          currentAccount = account;
+          updateHeaderUser();
+          document.getElementById('profile-name').value = account.displayName || '';
+          document.getElementById('room-display-name').value = account.displayName || '';
+
+          if (initialQueryCode) {
+            document.getElementById('join-code').value = initialQueryCode;
+            // If user already sits in that lobby, jump straight in
+            if (account.activeLobbyId === initialQueryCode) {
+              await joinLobby(initialQueryCode);
+              return;
+            }
+          }
+
+          if (account.activeLobbyId) {
+            activeReconnectCode = account.activeLobbyId;
+            document.getElementById('reconnect-code').textContent = activeReconnectCode;
+            document.getElementById('reconnect-banner').classList.remove('hidden');
+          } else {
+            document.getElementById('reconnect-banner').classList.add('hidden');
+          }
+
+          showView('hub-view');
+          await loadPublicLobbies();
+          startHubPolling();
+        } catch (err) {
+          showToast(err.message, true);
+          showView('hub-view');
+        }
+      });
+    } catch (err) {
+      document.getElementById('loading-view').innerHTML =
+        `<p style="color:#fca5a5;margin:0;font-weight:700;">Setup Error: ${escapeHtml(err.message)}</p>
+         <p style="color:var(--muted);font-size:0.84rem;margin:10px 0 0;">Verify FIREBASE_PUBLIC_CONFIG and FIREBASE_SERVICE_ACCOUNT environment variables.</p>`;
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[c]);
+  }
+
+  function updateHeaderUser() {
+    const chip = document.getElementById('user-header');
+    chip.classList.remove('hidden');
+    const name = currentAccount?.displayName || currentUser?.displayName || 'Player';
+    document.getElementById('hdr-name').textContent = name;
+    const photo = currentAccount?.photoURL || currentUser?.photoURL || '';
+    const img = document.getElementById('hdr-photo');
+    const fb = document.getElementById('hdr-fallback');
+    if (photo) {
+      img.src = photo;
+      img.classList.remove('hidden');
+      fb.classList.add('hidden');
+    } else {
+      img.classList.add('hidden');
+      fb.textContent = name.charAt(0).toUpperCase();
+      fb.classList.remove('hidden');
+    }
+  }
+
+  window.doGoogleSignIn = async () => {
+    document.getElementById('auth-error').textContent = '';
+    try {
+      const provider = new GoogleAuthProvider();
+      await signInWithPopup(fbAuth, provider);
+    } catch (err) {
+      document.getElementById('auth-error').textContent = err.message || 'Sign-in cancelled.';
+    }
+  };
+
+  window.doSignOut = async () => {
+    detachLobbyListeners();
+    stopTimers();
+    await signOut(fbAuth);
+  };
+
+  window.saveDisplayName = async (inputId) => {
+    const raw = document.getElementById(inputId).value.trim();
+    if (!raw) return showToast('Display name cannot be empty.', true);
+    try {
+      const { account } = await apiFetch('/api/account', {
+        method: 'POST',
+        body: JSON.stringify({ displayName: raw })
+      });
+      currentAccount = account;
+      document.getElementById('profile-name').value = account.displayName;
+      document.getElementById('room-display-name').value = account.displayName;
+      updateHeaderUser();
+      showToast('Display name saved!');
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  };
+
+  function startHubPolling() {
+    clearInterval(lobbiesPollTimer);
+    lobbiesPollTimer = setInterval(() => {
+      if (!currentLobby && currentUser && !document.hidden) {
+        loadPublicLobbies();
+      }
+    }, 10000);
+  }
+
+  function stopTimers() {
+    clearInterval(lobbiesPollTimer);
+    clearInterval(heartbeatTimer);
+    lobbiesPollTimer = null;
+    heartbeatTimer = null;
+  }
+
+  window.loadPublicLobbies = async () => {
+    const box = document.getElementById('lobbies-list');
+    try {
+      const { lobbies } = await apiFetch('/api/lobbies');
+      if (!lobbies || lobbies.length === 0) {
+        box.innerHTML = `<div class="empty-state">No public lobbies right now.<br/>Create one on the left to start playing!</div>`;
+        return;
+      }
+      box.innerHTML = lobbies.map((l) => {
+        const modeBadge = l.mode === 'noMercy'
+          ? `<span class="badge red">No Mercy</span>`
+          : `<span class="badge green">Normal</span>`;
+        const statusBadge = l.status === 'waiting'
+          ? `<span class="badge gold">Waiting</span>`
+          : `<span class="badge blue">In Game</span>`;
+        const teamBadge = l.teamCount > 0 ? `<span class="badge">${l.teamCount} Teams</span>` : '';
+        const dotClass = l.theme === 'royal' ? 'dot-royal' : l.theme === 'velvet' ? 'dot-velvet' : 'dot-emerald';
+        const isMyActive = currentAccount?.activeLobbyId === l.code;
+        const btnLabel = l.status === 'waiting'
+          ? (l.playerCount >= l.maxSeats && !isMyActive ? 'Full' : 'Join')
+          : (isMyActive ? 'Rejoin' : 'In Game');
+        const disabled = (l.status === 'waiting' && l.playerCount >= l.maxSeats && !isMyActive) || (l.status !== 'waiting' && !isMyActive) ? 'disabled' : '';
+        return `
+          <div class="lobby-item">
+            <div class="lobby-meta">
+              <div class="lobby-title">
+                <span class="theme-dot ${dotClass}"></span>
+                <span style="letter-spacing:1.5px;color:var(--gold);">${escapeHtml(l.code)}</span>
+                <span style="font-weight:600;font-size:0.85rem;color:var(--muted);">by ${escapeHtml(l.hostName)}</span>
+              </div>
+              <div class="lobby-badges">
+                ${statusBadge}
+                ${modeBadge}
+                ${teamBadge}
+                <span class="badge">${l.playerCount}/${l.maxSeats} seats${l.botCount ? ` (${l.botCount} bot${l.botCount>1?'s':''})` : ''}</span>
+              </div>
+            </div>
+            <button class="btn btn-primary btn-sm" ${disabled} onclick="window.__joinLobby('${escapeHtml(l.code)}')">${btnLabel}</button>
+          </div>`;
+      }).join('');
+    } catch (err) {
+      box.innerHTML = `<div class="empty-state" style="color:#fca5a5;">${escapeHtml(err.message)}</div>`;
+    }
+  };
+
+  window.createLobby = async () => {
+    const mode = document.getElementById('create-mode').value;
+    const isPublic = document.getElementById('create-visibility').value === 'public';
+    const settings = mode === 'noMercy'
+      ? { mode: 'noMercy', stacking: true, mercyLimit: true, rule70: true, jumpIn: true, turnTimer: 15 }
+      : { mode: 'normal', stacking: true, mercyLimit: false, rule70: false, jumpIn: false, turnTimer: 15 };
+    try {
+      const { lobby } = await apiFetch('/api/lobbies', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'create', isPublic, settings })
+      });
+      enterWaitingRoom(lobby);
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  };
+
+  async function joinLobby(codeRaw) {
+    const code = String(codeRaw || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (!code) return showToast('Enter a valid lobby code.', true);
+    try {
+      const { lobby } = await apiFetch('/api/lobbies', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'join', code })
+      });
+      if (lobby.status === 'playing' || lobby.status === 'finished') {
+        window.location.href = `game.html?code=${encodeURIComponent(lobby.code)}`;
+        return;
+      }
+      enterWaitingRoom(lobby);
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  }
+  window.__joinLobby = joinLobby;
+
+  window.joinLobbyByInput = () => joinLobby(document.getElementById('join-code').value);
+  window.reconnectActiveLobby = () => {
+    if (activeReconnectCode) joinLobby(activeReconnectCode);
+  };
+  window.dismissReconnect = () => {
+    document.getElementById('reconnect-banner').classList.add('hidden');
+  };
+
+  function enterWaitingRoom(lobby) {
+    currentLobby = lobby;
+    if (currentAccount) currentAccount.activeLobbyId = lobby.code;
+    document.getElementById('reconnect-banner').classList.add('hidden');
+    clearInterval(lobbiesPollTimer);
+    showView('room-view');
+    renderWaitingRoom();
+    attachLobbyListeners(lobby.code);
+    renderShareQr(lobby.code);
+
+    clearInterval(heartbeatTimer);
+    heartbeatTimer = setInterval(() => {
+      if (!currentLobby) return;
+      apiFetch('/api/lobbies', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'heartbeat', code: currentLobby.code })
+      }).catch(() => {});
+    }, 30000);
+  }
+
+  function detachLobbyListeners() {
+    lobbyUnsubs.forEach((fn) => {
+      try { fn(); } catch (_) {}
+    });
+    lobbyUnsubs = [];
+  }
+
+  function attachLobbyListeners(code) {
+    detachLobbyListeners();
+    const fields = ['status', 'hosts', 'settings', 'players', 'isPublic', 'teams'];
+    fields.forEach((field) => {
+      const r = ref(fbDb, `lobbies/${code}/${field}`);
+      const unsub = onValue(r, (snap) => {
+        if (!currentLobby || currentLobby.code !== code) return;
+        const val = snap.val();
+        if (field === 'status') {
+          if (val === null) {
+            showToast('Lobby closed or expired.', true);
+            detachLobbyListeners();
+            clearInterval(heartbeatTimer);
+            currentLobby = null;
+            showView('hub-view');
+            loadPublicLobbies();
+            startHubPolling();
+            return;
+          }
+          currentLobby.status = val;
+          if (val === 'playing') {
+            window.location.href = `game.html?code=${encodeURIComponent(code)}`;
+            return;
+          }
+        } else if (field === 'players') {
+          if (val && !val[currentUser.uid]) {
+            showToast('You were removed from the lobby.', true);
+            detachLobbyListeners();
+            clearInterval(heartbeatTimer);
+            currentLobby = null;
+            showView('hub-view');
+            loadPublicLobbies();
+            startHubPolling();
+            return;
+          }
+          currentLobby.players = val || {};
+        } else {
+          currentLobby[field] = val;
+        }
+        renderWaitingRoom();
+      });
+      lobbyUnsubs.push(unsub);
+    });
+  }
+
+  function renderShareQr(code, attempt = 0) {
+    const cleanCode = String(code || '').trim().toUpperCase();
+    const shareUrl = `${window.location.origin}/index.html?code=${encodeURIComponent(cleanCode)}`;
+    const urlTextEl = document.getElementById('share-url-text');
+    if (urlTextEl) urlTextEl.textContent = shareUrl;
+    const canvas = document.getElementById('qr-canvas');
+    if (!canvas) return;
+
+    if (typeof window.qrcode !== 'function') {
+      if (attempt < 15) {
+        setTimeout(() => renderShareQr(cleanCode, attempt + 1), 200);
+      } else {
+        const ctx = canvas.getContext('2d');
+        canvas.width = 240;
+        canvas.height = 240;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, 240, 240);
+        ctx.fillStyle = '#052216';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('QR unavailable', 120, 114);
+        ctx.font = '13px sans-serif';
+        ctx.fillText('Use Copy Link instead', 120, 138);
+      }
+      return;
+    }
+
+    const qr = window.qrcode(0, 'M');
+    qr.addData(shareUrl);
+    qr.make();
+
+    const moduleCount = qr.getModuleCount();
+    const marginModules = 2;
+    const size = 240;
+    const cellSize = size / (moduleCount + marginModules * 2);
+
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = '#052216';
+
+    for (let row = 0; row < moduleCount; row++) {
+      for (let col = 0; col < moduleCount; col++) {
+        if (qr.isDark(row, col)) {
+          const x = Math.floor((col + marginModules) * cellSize);
+          const y = Math.floor((row + marginModules) * cellSize);
+          const w = Math.ceil((col + marginModules + 1) * cellSize) - x;
+          const h = Math.ceil((row + marginModules + 1) * cellSize) - y;
+          ctx.fillRect(x, y, w, h);
+        }
+      }
+    }
+  }
+
+  window.copyShareLink = async () => {
+    if (!currentLobby) return;
+    const cleanCode = String(currentLobby.code || '').trim().toUpperCase();
+    const shareUrl = `${window.location.origin}/index.html?code=${encodeURIComponent(cleanCode)}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast('Invite link copied!');
+    } catch (_) {
+      showToast(shareUrl);
+    }
+  };
+
+  window.downloadQr = () => {
+    if (!currentLobby) return;
+    const canvas = document.getElementById('qr-canvas');
+    if (!canvas) return;
+    const a = document.createElement('a');
+    a.download = `nectaplay-${currentLobby.code}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  };
+
+  function renderWaitingRoom() {
+    if (!currentLobby) return;
+    const hosts = Array.isArray(currentLobby.hosts) ? currentLobby.hosts : [];
+    const isPrimaryHost = hosts[0] === currentUser?.uid;
+    const isAnyHost = hosts.includes(currentUser?.uid);
+    const settings = currentLobby.settings || {};
+    const players = Object.values(currentLobby.players || {})
+      .filter(Boolean)
+      .sort((a, b) => (a.seat ?? 0) - (b.seat ?? 0));
+    const botCount = players.filter((p) => p.isBot).length;
+    const teamCount = Number(settings.teamCount || 0);
+
+    document.getElementById('room-code').textContent = currentLobby.code;
+    document.getElementById('room-vis-badge').textContent = currentLobby.isPublic ? 'Public' : 'Private';
+    document.getElementById('room-count-badge').textContent = `${players.length} / 8 Seats`;
+
+    const startBtn = document.getElementById('btn-start-game');
+    startBtn.classList.toggle('hidden', !isAnyHost);
+    startBtn.disabled = players.length < 2;
+
+    const addBotBtn = document.getElementById('btn-add-bot');
+    addBotBtn.classList.toggle('hidden', !isAnyHost);
+    addBotBtn.disabled = players.length >= 8 || botCount >= 3;
+
+    document.getElementById('non-host-wait').classList.toggle('hidden', isAnyHost);
+    document.getElementById('settings-lock-note').textContent = isAnyHost ? 'You Can Edit' : 'Host Only';
+
+    // Sync Settings inputs
+    const setIds = ['set-public', 'set-mode', 'set-theme', 'set-teams', 'set-team-see', 'set-team-win', 'set-stacking', 'set-rule70', 'set-mercy', 'set-jumpin', 'set-timer'];
+    setIds.forEach((id) => { document.getElementById(id).disabled = !isAnyHost; });
+    if (!isAnyHost || document.activeElement?.tagName !== 'SELECT') {
+      document.getElementById('set-public').value = String(!!currentLobby.isPublic);
+      document.getElementById('set-mode').value = settings.mode || 'normal';
+      document.getElementById('set-theme').value = settings.theme || 'emerald';
+      document.getElementById('set-teams').value = String(teamCount);
+      document.getElementById('set-timer').value = String(settings.turnTimer ?? 15);
+    }
+    document.getElementById('set-team-see').checked = !!settings.teammatesSeeCards;
+    document.getElementById('set-team-see').disabled = !isAnyHost || teamCount === 0;
+    document.getElementById('set-team-win').checked = !!settings.teamWinEndsMatch;
+    document.getElementById('set-team-win').disabled = !isAnyHost || teamCount === 0;
+    document.getElementById('set-stacking').checked = !!settings.stacking;
+    document.getElementById('set-rule70').checked = !!settings.rule70;
+    document.getElementById('set-mercy').checked = !!settings.mercyLimit;
+    document.getElementById('set-jumpin').checked = !!settings.jumpIn;
+
+    // Render Seats
+    const grid = document.getElementById('players-grid');
+    grid.innerHTML = players.map((p) => {
+      const pIsPrimary = hosts[0] === p.uid;
+      const pIsCo = hosts[1] === p.uid;
+      const avatar = p.isBot
+        ? `<div class="seat-avatar" style="background:#334155;">${escapeHtml(p.botIcon || '🤖')}</div>`
+        : p.photoURL
+          ? `<img class="seat-avatar" src="${escapeHtml(p.photoURL)}" alt="" />`
+          : `<div class="seat-avatar">${escapeHtml((p.displayName || 'P').charAt(0).toUpperCase())}</div>`;
+
+      const badges = [];
+      if (pIsPrimary) badges.push(`<span class="badge gold">Host</span>`);
+      else if (pIsCo) badges.push(`<span class="badge gold">Co-Host</span>`);
+      if (p.isBot) badges.push(`<span class="badge">Bot</span>`);
+      if (teamCount > 0 && p.team > 0) badges.push(`<span class="badge team-t${p.team}">Team ${p.team}</span>`);
+
+      const controls = [];
+      if (teamCount > 0 && (isAnyHost || p.uid === currentUser.uid)) {
+        const opts = Array.from({ length: teamCount }, (_, i) => {
+          const t = i + 1;
+          return `<option value="${t}" ${Number(p.team) === t ? 'selected' : ''}>T${t}</option>`;
+        }).join('');
+        controls.push(`<select style="padding:2px 6px;font-size:0.72rem;width:auto;min-width:52px;" onchange="window.__assignTeam('${escapeHtml(p.uid)}', this.value)">${opts}</select>`);
+      }
+      if (isPrimaryHost && !p.isBot && !pIsPrimary) {
+        if (pIsCo) {
+          controls.push(`<button class="btn btn-sm" style="padding:2px 7px;font-size:0.7rem;" onclick="window.__demoteCoHost()">Demote</button>`);
+        } else if (hosts.length < 2) {
+          controls.push(`<button class="btn btn-sm" style="padding:2px 7px;font-size:0.7rem;" onclick="window.__promoteCoHost('${escapeHtml(p.uid)}')">Co-Host</button>`);
+        }
+      }
+      if (isAnyHost && !pIsPrimary && p.uid !== currentUser.uid) {
+        controls.push(`<button class="btn btn-danger btn-sm" style="padding:2px 7px;font-size:0.7rem;" onclick="window.__kick('${escapeHtml(p.uid)}', ${p.isBot ? 'true' : 'false'})">${p.isBot ? 'Remove' : 'Kick'}</button>`);
+      }
+
+      return `
+        <div class="seat-card ${pIsPrimary || pIsCo ? 'host' : ''}">
+          ${avatar}
+          <div class="seat-info">
+            <div class="seat-name">${escapeHtml(p.displayName)}${p.uid === currentUser.uid ? ' (You)' : ''}</div>
+            <div class="seat-sub">${badges.join('')}</div>
+            ${controls.length ? `<div class="seat-actions">${controls.join('')}</div>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  window.onModeChange = async () => {
+    if (!currentLobby) return;
+    const mode = document.getElementById('set-mode').value;
+    if (mode === 'noMercy') {
+      document.getElementById('set-stacking').checked = true;
+      document.getElementById('set-rule70').checked = true;
+      document.getElementById('set-mercy').checked = true;
+      document.getElementById('set-jumpin').checked = true;
+    }
+    await window.onSettingChange();
+  };
+
+  window.onSettingChange = async () => {
+    if (!currentLobby) return;
+    const isPublic = document.getElementById('set-public').value === 'true';
+    const settings = {
+      mode: document.getElementById('set-mode').value,
+      theme: document.getElementById('set-theme').value,
+      teamCount: Number(document.getElementById('set-teams').value),
+      teammatesSeeCards: document.getElementById('set-team-see').checked,
+      teamWinEndsMatch: document.getElementById('set-team-win').checked,
+      stacking: document.getElementById('set-stacking').checked,
+      rule70: document.getElementById('set-rule70').checked,
+      mercyLimit: document.getElementById('set-mercy').checked,
+      jumpIn: document.getElementById('set-jumpin').checked,
+      turnTimer: Number(document.getElementById('set-timer').value)
+    };
+    try {
+      await apiFetch('/api/lobbies', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'updateSettings', code: currentLobby.code, isPublic, settings })
+      });
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  };
+
+  window.addBot = async () => {
+    if (!currentLobby) return;
+    try {
+      await apiFetch('/api/lobbies', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'addBot', code: currentLobby.code })
+      });
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  };
+
+  window.__kick = async (targetUid, isBot) => {
+    if (!currentLobby) return;
+    try {
+      await apiFetch('/api/lobbies', {
+        method: 'POST',
+        body: JSON.stringify({ action: isBot ? 'removeBot' : 'kick', code: currentLobby.code, targetUid })
+      });
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  };
+
+  window.__promoteCoHost = async (targetUid) => {
+    if (!currentLobby) return;
+    try {
+      await apiFetch('/api/lobbies', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'promoteCoHost', code: currentLobby.code, targetUid })
+      });
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  };
+
+  window.__demoteCoHost = async () => {
+    if (!currentLobby) return;
+    try {
+      await apiFetch('/api/lobbies', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'demoteCoHost', code: currentLobby.code })
+      });
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  };
+
+  window.__assignTeam = async (targetUid, team) => {
+    if (!currentLobby) return;
+    try {
+      await apiFetch('/api/lobbies', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'assignTeam', code: currentLobby.code, targetUid, team: Number(team) })
+      });
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  };
+
+  window.startGame = async () => {
+    if (!currentLobby) return;
+    try {
+      await apiFetch('/api/lobbies', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'start', code: currentLobby.code })
+      });
+      window.location.href = `game.html?code=${encodeURIComponent(currentLobby.code)}`;
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  };
+
+  window.leaveCurrentLobby = async () => {
+    if (!currentLobby) return;
+    const code = currentLobby.code;
+    detachLobbyListeners();
+    clearInterval(heartbeatTimer);
+    try {
+      await apiFetch('/api/lobbies', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'leave', code, forceLeave: true })
+      });
+    } catch (_) {}
+    currentLobby = null;
+    if (currentAccount) currentAccount.activeLobbyId = null;
+    activeReconnectCode = null;
+    showView('hub-view');
+    loadPublicLobbies();
+    startHubPolling();
+  };
+
+  /* Rules Modal */
+  window.openRules = () => document.getElementById('rules-modal').classList.remove('hidden');
+  window.closeRules = () => document.getElementById('rules-modal').classList.add('hidden');
+
+  /* Built-in QR Scanner (BarcodeDetector + jsQR fallback) */
+  function extractCodeFromQr(raw) {
+    const text = String(raw || '').trim();
+    try {
+      const url = new URL(text);
+      const q = url.searchParams.get('code');
+      if (q) return q.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    } catch (_) {}
+    const m = /[?&]code=([A-Za-z0-9]+)/i.exec(text);
+    if (m) return m[1].toUpperCase().slice(0, 8);
+    return text.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  }
+
+  window.openQrScanner = async () => {
+    const modal = document.getElementById('qr-modal');
+    const status = document.getElementById('qr-status');
+    const video = document.getElementById('qr-video');
+    modal.classList.remove('hidden');
+    status.textContent = 'Starting camera...';
+
+    try {
+      qrStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' }
+      });
+      video.srcObject = qrStream;
+      await video.play();
+      status.textContent = 'Point your camera at a NectaPlay lobby QR code.';
+
+      if ('BarcodeDetector' in window) {
+        try {
+          qrDetector = new window.BarcodeDetector({ formats: ['qr_code'] });
+        } catch (_) {
+          qrDetector = null;
+        }
+      }
+
+      const canvas = document.getElementById('qr-scan-canvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+      const scanLoop = async () => {
+        if (!qrStream) return;
+        if (video.readyState >= 2) {
+          let found = null;
+          if (qrDetector) {
+            try {
+              const codes = await qrDetector.detect(video);
+              if (codes && codes.length > 0 && codes[0].rawValue) {
+                found = codes[0].rawValue;
+              }
+            } catch (_) {}
+          }
+          if (!found && window.jsQR) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const res = window.jsQR(imgData.data, imgData.width, imgData.height);
+            if (res && res.data) found = res.data;
+          }
+          if (found) {
+            const code = extractCodeFromQr(found);
+            closeQrScanner();
+            if (code) {
+              document.getElementById('join-code').value = code;
+              showToast(`Scanned code: ${code}`);
+              joinLobby(code);
+            }
+            return;
+          }
+        }
+        qrRaf = requestAnimationFrame(scanLoop);
+      };
+      qrRaf = requestAnimationFrame(scanLoop);
+    } catch (err) {
+      status.textContent = 'Camera unavailable. Please enter the lobby code manually.';
+    }
+  };
+
+  window.closeQrScanner = () => {
+    document.getElementById('qr-modal').classList.add('hidden');
+    if (qrRaf) cancelAnimationFrame(qrRaf);
+    qrRaf = null;
+    if (qrStream) {
+      qrStream.getTracks().forEach((t) => t.stop());
+      qrStream = null;
+    }
+    const video = document.getElementById('qr-video');
+    if (video) video.srcObject = null;
+  };
+
+  bootstrap();
+</script>
+</body>
+</html>
