@@ -426,6 +426,7 @@ function advanceTurn(lobby, secret, pub, fromUid, steps, now) {
 function applyPlayCard(lobby, uid, cardCode, chosenColor, opts = {}) {
   const now = opts.now || Date.now();
   const gs = lobby.gameState;
+  
   if (!gs || !gs.public || !gs.secret) return { error: 'Game has not started.' };
   const pub = gs.public;
   const secret = gs.secret;
@@ -626,7 +627,7 @@ function applyPlayCard(lobby, uid, cardCode, chosenColor, opts = {}) {
   }
 
   pub.seq += 1;
-  pub.deckCount = secret.deck.length;
+  pub.deckCount = Array.isArray(secret?.deck) ? secret.deck.length : 0;
   pub.lastAction = {
     seq: pub.seq,
     type: emptiedHand ? 'win' : 'play',

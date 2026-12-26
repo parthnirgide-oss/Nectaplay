@@ -163,7 +163,7 @@
   /* Compact Single-Row Top Toolbar */
   .toolbar {
     position: fixed;
-    top: 10px;
+    top: 1px;
     left: 50%;
     transform: translateX(-50%);
     display: flex;
@@ -215,6 +215,11 @@
     max-width: 90vw;
     overflow: hidden;
     text-overflow: ellipsis;
+    opacity: 1;
+    transition: opacity 0.35s ease;
+  }
+  .status-pill.hidden-pill{
+    opacity: 0;
   }
 
   /* Center Piles + Glowing Round Direction Arrow */
@@ -615,7 +620,7 @@
   .act-btn {
     border: 1.5px solid rgba(255,255,255,0.25);
     background: rgba(6, 22, 16, 0.92);
-    color: #fff;
+    color: #fff;  
     padding: 8px 16px;
     border-radius: 999px;
     font-weight: 900;
@@ -630,18 +635,24 @@
   .act-btn.primary {
     background: linear-gradient(180deg, #fde047, #d97706);
     color: #0f172a;
+    position: relative;
+    top: 47px;
     border: none;
   }
   .act-btn.uno-btn {
     background: linear-gradient(180deg, #ef4444, #991b1b);
     color: #fde047;
     border-color: #fde047;
+    position: relative;
+    top: 40px;
   }
   .act-btn.pulse { animation: unoPulse 0.6s infinite alternate; }
   .act-btn.catch-btn {
     background: linear-gradient(180deg, #f97316, #c2410c);
     color: #fff;
     border-color: #fde047;
+    position: relative;
+    top: 40px;
     animation: unoPulse 0.65s infinite alternate;
   }
 
@@ -649,7 +660,9 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    height: 146px;
+    position: relative;
+    transform: translateY(35%);
+    height: 130px;
     max-width: 96vw;
     overflow-x: auto;
     overflow-y: visible;
@@ -670,7 +683,7 @@
     transform: translateY(-20px) scale(1.08) !important;
     z-index: 50 !important;
   }
-  .hand-card-wrap.unplayable { opacity: 0.62; filter: saturate(0.8); cursor: default; }
+  .hand-card-wrap.unplayable { opacity: 0.9 ; filter: saturate(0.8); cursor: default; }
   .hand-card-wrap.flying-out { visibility: hidden; }
 
   /* GPU-Accelerated Flying Card + Separate Shadow (EXACT lab baseline) */
@@ -2293,6 +2306,28 @@
       showToast(url);
     }
   };
+  (function () {
+  const pill = document.getElementById('status-pill');
+  if (!pill) return;
+
+  let hideTimer = null;
+    
+  function showPillTemporarily() {
+    pill.classList.remove('hidden-pill');
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      pill.classList.add('hidden-pill');
+    }, 5000); // 5000ms = 5 seconds (change to 8000 for 8 seconds)
+  }
+
+  // Run once when the page loads
+  if (pill.textContent.trim()) showPillTemporarily();
+
+  // Re-show automatically whenever the notification text changes
+  new MutationObserver(() => {
+    if (pill.textContent.trim()) showPillTemporarily();
+  }).observe(pill, { childList: true, characterData: true, subtree: true });
+})();
 </script>
 </body>
 </html>
