@@ -339,7 +339,11 @@ function initializeGame(lobby, now = Date.now()) {
     });
   }
 
-  const deck = createDeck(settings.mode || 'normal');
+  const startCount = [7, 14].includes(Number(settings.startingCards)) ? Number(settings.startingCards) : STARTING_HAND_SIZE;
+  let deck = createDeck(settings.mode || 'normal');
+  if (seats.length * startCount + 12 > deck.length) {
+    deck = shuffle([...deck, ...createDeck(settings.mode || 'normal')]);
+  }
   const fullHands = {};
   seats.forEach((p) => {
     fullHands[p.uid] = [];
@@ -347,8 +351,8 @@ function initializeGame(lobby, now = Date.now()) {
     lobby.players[p.uid].status = 'playing';
   });
 
-  // Deal 7 cards each round-robin
-  for (let r = 0; r < STARTING_HAND_SIZE; r++) {
+  // Deal starting cards (7 or 14) round-robin
+  for (let r = 0; r < startCount; r++) {
     seats.forEach((p) => {
       fullHands[p.uid].push(deck.pop());
     });
@@ -395,7 +399,7 @@ function initializeGame(lobby, now = Date.now()) {
       uid: firstUid,
       card: topCard,
       color: activeColor,
-      count: STARTING_HAND_SIZE,
+      count: startCount,
       ts: now,
       note: 'Game started! Cards dealt.'
     }

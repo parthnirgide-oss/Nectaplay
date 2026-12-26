@@ -847,6 +847,13 @@
               <option value="0">Off</option>
             </select>
           </div>
+          <div class="setting-row">
+            <span>Starting Cards</span>
+            <select id="set-start-cards" onchange="onSettingChange()">
+              <option value="7">7 Cards</option>
+              <option value="14">14 Cards</option>
+            </select>
+          </div>
 
           <p id="non-host-wait" style="margin:12px 0 0;font-size:0.8rem;color:var(--muted);text-align:center;" class="hidden">
             Waiting for host to start the game. You'll redirect automatically!
@@ -1399,7 +1406,7 @@
     document.getElementById('settings-lock-note').textContent = isAnyHost ? 'You Can Edit' : 'Host Only';
 
     // Sync Settings inputs
-    const setIds = ['set-public', 'set-mode', 'set-theme', 'set-teams', 'set-team-see', 'set-team-win', 'set-stacking', 'set-rule70', 'set-mercy', 'set-jumpin', 'set-timer'];
+    const setIds = ['set-public', 'set-mode', 'set-theme', 'set-teams', 'set-team-see', 'set-team-win', 'set-stacking', 'set-rule70', 'set-mercy', 'set-jumpin', 'set-timer', 'set-start-cards'];
     setIds.forEach((id) => { document.getElementById(id).disabled = !isAnyHost; });
     if (!isAnyHost || document.activeElement?.tagName !== 'SELECT') {
       document.getElementById('set-public').value = String(!!currentLobby.isPublic);
@@ -1407,6 +1414,7 @@
       document.getElementById('set-theme').value = settings.theme || 'emerald';
       document.getElementById('set-teams').value = String(teamCount);
       document.getElementById('set-timer').value = String(settings.turnTimer ?? 15);
+      document.getElementById('set-start-cards').value = String([7, 14].includes(Number(settings.startingCards)) ? Number(settings.startingCards) : 7);
     }
     document.getElementById('set-team-see').checked = !!settings.teammatesSeeCards;
     document.getElementById('set-team-see').disabled = !isAnyHost || teamCount === 0;
@@ -1490,7 +1498,8 @@
       rule70: document.getElementById('set-rule70').checked,
       mercyLimit: document.getElementById('set-mercy').checked,
       jumpIn: document.getElementById('set-jumpin').checked,
-      turnTimer: Number(document.getElementById('set-timer').value)
+      turnTimer: Number(document.getElementById('set-timer').value),
+      startingCards: Number(document.getElementById('set-start-cards').value)
     };
     try {
       await apiFetch('/api/lobbies', {

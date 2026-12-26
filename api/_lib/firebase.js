@@ -185,7 +185,8 @@ function defaultSettings() {
     rule70: false,              // 7 swaps, 0 rotates
     mercyLimit: false,          // 25+ cards auto-eliminated
     jumpIn: false,              // exact color + value out of turn
-    turnTimer: 15               // 0 (off) | 10 | 15 | 20
+    turnTimer: 15,              // 0 (off) | 10 | 15 | 20
+    startingCards: 7            // 7 | 14
   };
 }
 
@@ -220,6 +221,9 @@ function sanitizeSettings(input, current = defaultSettings()) {
   }
   if ([0, 10, 15, 20].includes(Number(input.turnTimer))) {
     next.turnTimer = Number(input.turnTimer);
+  }
+  if ([7, 14].includes(Number(input.startingCards))) {
+    next.startingCards = Number(input.startingCards);
   }
   return next;
 }

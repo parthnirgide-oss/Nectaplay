@@ -969,7 +969,7 @@
     <div class="action-bar">
       <button class="act-btn primary hidden" id="btn-draw" onclick="handleDeckClick()">Draw Card</button>
       <button class="act-btn hidden" id="btn-pass" onclick="sendPass()">Pass Turn</button>
-      <button class="act-btn uno-btn hidden" id="btn-uno" onclick="sendUno()">UNO!</button>
+      <button class="act-btn uno-btn" id="btn-uno" onclick="sendUno()" disabled>UNO!</button>
       <button class="act-btn catch-btn hidden" id="btn-catch" onclick="handleCatchClick()">CATCH! (+2)</button>
     </div>
     <div class="my-hand" id="my-hand"></div>
@@ -1961,7 +1961,7 @@
 
     const btnUno = document.getElementById('btn-uno');
     const canUno = pubState?.phase === 'playing' && myHandLen === 1 && !myPlayer?.calledUno;
-    btnUno.classList.toggle('hidden', !canUno);
+    btnUno.disabled = !canUno;
     btnUno.classList.toggle('pulse', canUno);
 
     const btnCatch = document.getElementById('btn-catch');
@@ -2172,6 +2172,10 @@
   };
 
   window.sendUno = async () => {
+    const myHandLen = (myView.hand || []).length;
+    if (pubState?.phase !== 'playing' || myHandLen !== 1 || lobbyMeta.players?.[currentUser?.uid]?.calledUno) {
+      return;
+    }
     try {
       await apiFetch('/api/game', {
         method: 'POST',
